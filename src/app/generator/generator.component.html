@@ -1,0 +1,213 @@
+<div class="flex flex-col h-screen bg-slate-950 text-slate-100 font-sans" [formGroup]="form">
+    <header
+        class="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-900/50 backdrop-blur-sm sticky top-0 z-50">
+        <div class="flex items-center gap-2">
+            <div class="w-3 h-3 rounded-full bg-pink-500 shadow-[0_0_10px_rgba(236,72,153,0.5)]"></div>
+            <h1
+                class="font-bold text-lg tracking-wide bg-gradient-to-r from-pink-400 to-violet-400 bg-clip-text text-transparent">
+                GraphQL <span class="text-slate-500 font-light">Gen</span> Simple
+            </h1>
+        </div>
+        <div class="flex items-center bg-slate-900 border border-slate-800 rounded-full p-1">
+            <label class="cursor-pointer px-4 py-1.5 rounded-full text-xs font-medium transition-all"
+                [class.bg-blue-500]="form.get('operationType')?.value === 'query'"
+                [class.text-white]="form.get('operationType')?.value === 'query'"
+                [class.text-slate-400]="form.get('operationType')?.value !== 'query'">
+                <input type="radio" formControlName="operationType" value="query" class="hidden">
+                QUERY
+            </label>
+            <label class="cursor-pointer px-4 py-1.5 rounded-full text-xs font-medium transition-all"
+                [class.bg-pink-500]="form.get('operationType')?.value === 'mutation'"
+                [class.text-white]="form.get('operationType')?.value === 'mutation'"
+                [class.text-slate-400]="form.get('operationType')?.value !== 'mutation'">
+                <input type="radio" formControlName="operationType" value="mutation" class="hidden">
+                MUTATION
+            </label>
+        </div>
+    </header>
+    <main class="flex-1 flex flex-col md:flex-row overflow-hidden relative">
+        <div
+            class="flex-1 flex flex-col min-h-[50vh] md:min-h-0 border-b md:border-b-0 md:border-r border-slate-800 relative z-10 bg-slate-950/80 overflow-y-auto custom-scrollbar">
+            <div class="p-6 space-y-8">
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="space-y-2">
+                        <label class="text-xs font-mono text-slate-400 uppercase tracking-wider">Operation Name</label>
+                        <input formControlName="operationName" type="text" placeholder="e.g. getUser"
+                            class="w-full bg-slate-900 border border-slate-800 text-slate-100 text-sm rounded-lg focus:ring-2 focus:ring-blue-500 block p-2.5 placeholder-slate-600 focus:outline-none transition-all">
+                    </div>
+                    <div class="space-y-2">
+                        <label class="text-xs font-mono text-slate-400 uppercase tracking-wider">Return Type</label>
+                        <input formControlName="returnTypeName" type="text" placeholder="e.g. User"
+                            class="w-full bg-slate-900 border border-slate-800 text-slate-100 text-sm rounded-lg focus:ring-2 focus:ring-violet-500 block p-2.5 placeholder-slate-600 focus:outline-none transition-all">
+                    </div>
+                </div>
+                <ng-template #fieldRow let-control="control" let-index="index" let-array="array">
+                    <div [formGroup]="control"
+                        class="bg-slate-900/40 p-2 rounded-lg border border-slate-800 mb-2 transition-all">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <input formControlName="name" placeholder="Name"
+                                class="flex-1 min-w-[100px] bg-transparent border-b border-transparent focus:border-pink-500 text-sm p-1 focus:outline-none text-slate-200 placeholder-slate-600">
+                            <select formControlName="type"
+                                class="bg-slate-950 border border-slate-800 text-xs rounded p-1 text-slate-300 focus:ring-1 focus:ring-pink-500">
+                                <option value="String">String</option>
+                                <option value="Int">Int</option>
+                                <option value="Boolean">Boolean</option>
+                                <option value="ID">ID</option>
+                                <option value="Float">Float</option>
+                                <option value="Object" class="text-pink-400 font-bold">Object (Nested)</option>
+                            </select>
+                            <input *ngIf="control.get('type')?.value === 'Object'" formControlName="typeName"
+                                placeholder="Type Name"
+                                class="w-24 bg-slate-950 border border-slate-800 text-xs rounded p-1 text-pink-300 focus:ring-1 focus:ring-pink-500 focus:outline-none">
+
+                            <label class="flex items-center gap-1 cursor-pointer select-none">
+                                <input type="checkbox" formControlName="required"
+                                    class="rounded bg-slate-800 border-slate-700 text-pink-500 focus:ring-0">
+                                <span class="text-[10px] text-slate-500 font-mono">REQ?</span>
+                            </label>
+
+                            <label class="flex items-center gap-1 cursor-pointer select-none">
+                                <input type="checkbox" formControlName="isList"
+                                    class="rounded bg-slate-800 border-slate-700 text-blue-500 focus:ring-0">
+                                <span class="text-[10px] text-slate-500 font-mono">[]</span>
+                            </label>
+
+                            <button (click)="array.removeAt(index)" class="text-slate-600 hover:text-red-400 p-1">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <path d="M18 6L6 18M6 6l12 12" />
+                                </svg>
+                            </button>
+                        </div>
+                        <div *ngIf="control.get('type')?.value === 'Object'"
+                            class="mt-3 pl-4 border-l border-slate-800">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-[10px] text-slate-500 font-mono uppercase">Fields for {{
+                                    control.get('typeName')?.value || 'Object' }}</span>
+                                <button (click)="addSubField(control)" type="button"
+                                    class="text-[10px] text-pink-400 hover:underline">+ ADD FIELD</button>
+                            </div>
+
+                            <div formArrayName="subFields">
+                                <div *ngFor="let sub of getSubFields(control).controls; let j=index">
+                                    <ng-container
+                                        *ngTemplateOutlet="fieldRow; context: {control: sub, index: j, array: getSubFields(control)}"></ng-container>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </ng-template>
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xs font-mono text-pink-400 uppercase tracking-wider">Inputs (Args)</h3>
+                        <button (click)="addInput()" type="button"
+                            class="text-xs bg-slate-900 hover:bg-slate-800 text-pink-400 border border-pink-500/30 px-3 py-1 rounded transition-colors flex items-center gap-1">
+                            <span>+ ADD INPUT</span>
+                        </button>
+                    </div>
+
+                    <div formArrayName="inputs">
+                        <div *ngFor="let input of inputs.controls; let i=index">
+                            <ng-container
+                                *ngTemplateOutlet="fieldRow; context: {control: input, index: i, array: inputs}"></ng-container>
+                        </div>
+                    </div>
+                </div>
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xs font-mono text-blue-400 uppercase tracking-wider">Output Fields</h3>
+                        <button (click)="addOutput()" type="button"
+                            class="text-xs bg-slate-900 hover:bg-slate-800 text-blue-400 border border-blue-500/30 px-3 py-1 rounded transition-colors flex items-center gap-1">
+                            <span>+ ADD FIELD</span>
+                        </button>
+                    </div>
+
+                    <div formArrayName="outputs">
+                        <div *ngFor="let output of outputs.controls; let i=index">
+                            <ng-container
+                                *ngTemplateOutlet="fieldRow; context: {control: output, index: i, array: outputs}"></ng-container>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+        <div
+            class="flex-1 flex flex-col min-h-[50vh] md:min-h-0 bg-slate-950 relative overflow-y-auto custom-scrollbar p-0">
+            <div class="border-b border-slate-900 bg-slate-950">
+                <div
+                    class="flex items-center justify-between px-4 py-2 bg-pink-500/10 text-xs font-mono text-pink-400 border-b border-pink-500/10 sticky top-0 backdrop-blur-md z-20">
+                    <span class="font-bold">GRAPHQL TYPES</span>
+                    <button (click)="copyToClipboard(gqlTypesOutput)"
+                        class="hover:bg-pink-500/20 rounded p-1 transition-colors" title="Copy Types">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
+                            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+                        </svg>
+                    </button>
+                </div>
+                <div class="p-4">
+                    <pre
+                        class="font-mono text-sm leading-relaxed text-pink-100/90 whitespace-pre-wrap">{{ gqlTypesOutput }}</pre>
+                </div>
+            </div>
+            <div class="border-b border-slate-900 bg-slate-950">
+                <div
+                    class="flex items-center justify-between px-4 py-2 bg-purple-500/10 text-xs font-mono text-purple-400 border-b border-purple-500/10 sticky top-0 backdrop-blur-md z-20">
+                    <span class="font-bold">GRAPHQL {{ form.get('operationType')?.value | uppercase }}</span>
+                    <button (click)="copyToClipboard(gqlOperationOutput)"
+                        class="hover:bg-purple-500/20 rounded p-1 transition-colors" title="Copy Operation">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
+                            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+                        </svg>
+                    </button>
+                </div>
+                <div class="p-4">
+                    <pre
+                        class="font-mono text-sm leading-relaxed text-purple-100/90 whitespace-pre-wrap">{{ gqlOperationOutput }}</pre>
+                </div>
+            </div>
+            <div class="border-b border-slate-900 bg-slate-950">
+                <div
+                    class="flex items-center justify-between px-4 py-2 bg-blue-500/10 text-xs font-mono text-blue-400 border-b border-blue-500/10 sticky top-0 backdrop-blur-md z-20">
+                    <span class="font-bold">TS INTERFACES</span>
+                    <button (click)="copyToClipboard(tsInterfacesOutput)"
+                        class="hover:bg-blue-500/20 rounded p-1 transition-colors" title="Copy Interfaces">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
+                            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+                        </svg>
+                    </button>
+                </div>
+                <div class="p-4">
+                    <pre
+                        class="font-mono text-sm leading-relaxed text-blue-100/90 whitespace-pre-wrap">{{ tsInterfacesOutput }}</pre>
+                </div>
+            </div>
+            <div class="bg-slate-950 pb-10">
+                <div
+                    class="flex items-center justify-between px-4 py-2 bg-cyan-500/10 text-xs font-mono text-cyan-400 border-b border-cyan-500/10 sticky top-0 backdrop-blur-md z-20">
+                    <span class="font-bold">TS RESOLVER FN</span>
+                    <button (click)="copyToClipboard(tsFunctionOutput)"
+                        class="hover:bg-cyan-500/20 rounded p-1 transition-colors" title="Copy Function">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
+                            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+                        </svg>
+                    </button>
+                </div>
+                <div class="p-4">
+                    <pre
+                        class="font-mono text-sm leading-relaxed text-cyan-100/90 whitespace-pre-wrap">{{ tsFunctionOutput }}</pre>
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+</div>
